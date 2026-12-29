@@ -17,6 +17,18 @@ python3 server.py     # http://localhost:8080 — attestation cards show "unavai
 python3 -m unittest discover -p 'test_*.py'
 ```
 
+## Long-lived connections
+
+`GET /stream?seconds=N` sends one server-sent event a second for N seconds
+(default 30, at most 3600) and then a `done` event. `GET /ws?seconds=N` does the
+same over a WebSocket, one text frame a second, then a close frame with status 1000 (pings are
+answered; a client frame over 125 bytes closes the socket with code 1009). At most 16 streams run at once; more get a 503. Use them to
+see how a stream behaves across a redeploy or a certificate renewal:
+
+```sh
+curl -N https://<app-host>/stream?seconds=600
+```
+
 ## Which client address the app sees
 
 `GET /client` returns the `X-Forwarded-For`, `Forwarded` and `X-Real-IP` request
