@@ -17,6 +17,18 @@ python3 server.py     # http://localhost:8080 — attestation cards show "unavai
 python3 -m unittest discover -p 'test_*.py'
 ```
 
+## Which client address the app sees
+
+`GET /client` returns the `X-Forwarded-For`, `Forwarded` and `X-Real-IP` request
+headers exactly as the app received them (`null` when absent; repeated lines are
+joined with `, `) and `peer`, the app's immediate TCP peer (on the platform that
+is the ingress in front of the app, not the caller).
+
+Treat the header values as untrusted input. They are whatever reached the app:
+on a platform that forwards the client address, its ingress replaces what a
+caller sent with the address the edge reported; anywhere else a caller can put
+anything there. They are **not part of the attestation**.
+
 ## Deploy it
 
 Two paths. Both need the CLI (`docs.enclava.dev` quickstart) and an Enclava account.
