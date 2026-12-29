@@ -51,13 +51,30 @@ class H(BaseHTTPRequestHandler):
             }
             page = INDEX.read_text().replace("__PAYLOAD__", json.dumps(payload))
             self._send(200, page.encode(), "text/html; charset=utf-8")
+        elif path == "/client":
+            # Only these four keys — never echo other headers or cookies.
+            seen = {
+                "x_forwarded_for": self._header("X-Forwarded-For"),
+                "forwarded": self._header("Forwarded"),
+                "x_real_ip": self._header("X-Real-IP"),
+                "peer": self.client_address[0],
+            }
+            self._send(200, json.dumps(seen).encode(), "application/json", "no-store")
         else:
             self._send(404, b"not found", "text/plain")
 
-    def _send(self, code: int, body: bytes, ctype: str) -> None:
+    def _header(self, name: str) -> str | None:
+        # A proxy may add a second header line instead of appending to the
+        # first; join them all so none is hidden.
+        values = self.headers.get_all(name)
+        return ", ".join(values) if values else None
+
+    def _send(self, code: int, body: bytes, ctype: str, cache: str | None = None) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        if cache:
+            self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(body)
 
