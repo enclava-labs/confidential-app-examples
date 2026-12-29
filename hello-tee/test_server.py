@@ -122,6 +122,13 @@ class Contract(unittest.TestCase):
                          {"Sec-WebSocket-Version": "8"}, {"Sec-WebSocket-Key": "short"}):
             self.assertEqual(self._upgrade("/ws", **override).status, 400, override)
 
+    def test_slow_answers_only_after_the_wait(self):
+        began = time.monotonic()
+        with urllib.request.urlopen(self.base + "/slow?seconds=2", timeout=10) as r:
+            body = json.loads(r.read())
+        self.assertGreaterEqual(time.monotonic() - began, 2)
+        self.assertEqual(body, {"waited_seconds": 2})
+
     def test_streams_beyond_the_limit_get_503(self):
         held = [server.STREAMS.acquire(blocking=False) for _ in range(16)]
         try:

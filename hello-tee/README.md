@@ -29,6 +29,14 @@ see how a stream behaves across a redeploy or a certificate renewal:
 curl -N https://<app-host>/stream?seconds=600
 ```
 
+`GET /slow?seconds=N` sends nothing for N seconds (same default and limit) and
+then answers with a small JSON body. Use it to see how long a silent request
+survives on the path to the app:
+
+```sh
+curl -m 400 https://<app-host>/slow?seconds=300
+```
+
 ## Which client address the app sees
 
 `GET /client` returns the `X-Forwarded-For`, `Forwarded` and `X-Real-IP` request

@@ -96,6 +96,8 @@ class H(BaseHTTPRequestHandler):
             self._stream_events(self._seconds())
         elif path == "/ws":
             self._stream_websocket(self._seconds())
+        elif path == "/slow":
+            self._slow(self._seconds())
         else:
             self._send(404, b"not found", "text/plain")
 
@@ -105,6 +107,20 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             wanted = 30
         return max(1, min(wanted, MAX_STREAM_SECONDS))
+
+    def _slow(self, seconds: int) -> None:
+        """Sends nothing for `seconds`, then a complete response."""
+        if not STREAMS.acquire(blocking=False):
+            self._send(503, b"too many streams", "text/plain")
+            return
+        try:
+            time.sleep(seconds)
+            body = json.dumps({"waited_seconds": seconds}).encode()
+            self._send(200, body, "application/json", "no-store")
+        except OSError:
+            pass  # the client went away
+        finally:
+            STREAMS.release()
 
     def _stream_events(self, seconds: int) -> None:
         """Server-sent events: one numbered event a second, then `done`."""
